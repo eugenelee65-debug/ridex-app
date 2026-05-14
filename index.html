@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+<title>RideX</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --pri:#6C5CE7;--pri-dk:#5A4BD1;--pri-lt:#A29BFE;
+  --acc:#00D2D3;--ok:#00B894;--warn:#FDCB6E;--err:#FF7675;
+  --dk:#2D3436;--dk2:#636E72;--lt:#DFE6E9;--ltr:#F5F6FA;--wh:#FFF;
+  --sh:0 4px 20px rgba(0,0,0,.1);--r:16px;--rs:10px;--rf:50px;
+}
+html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--wh)}
+
+/* --- Screens --- */
+.screen{position:absolute;top:0;left:0;width:100%;height:100%;transition:transform .35s cubic-bezier(.4,0,.2,1),opacity .35s cubic-bezier(.4,0,.2,1);opacity:0;transform:translateX(100%);pointer-events:none;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.screen.active{opacity:1;transform:translateX(0);pointer-events:all}
+
+/* --- Status bar --- */
+.sbar{position:sticky;top:0;height:env(safe-area-inset-top,48px);min-height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:13px;font-weight:600;z-index:50;flex-shrink:0}
+.sbar.dark{background:transparent;color:#fff}.sbar.light{background:transparent;color:var(--dk)}
+
+/* --- Buttons --- */
+.btn{height:54px;border:none;border-radius:var(--r);font-size:16px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s;-webkit-tap-highlight-color:transparent;width:100%}
+.btn:active{transform:scale(.97)}
+.btn-p{background:var(--pri);color:#fff}.btn-p:hover{background:var(--pri-dk)}
+.btn-o{background:transparent;color:var(--dk2);border:2px solid var(--lt)}
+.btn-s{background:var(--ok);color:#fff}
+.icon-btn{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;border:none;font-size:18px;cursor:pointer;transition:transform .15s;flex-shrink:0}
+.icon-btn:active{transform:scale(.9)}
+.back{background:var(--ltr)}.back-w{background:rgba(255,255,255,.95)}
+
+/* --- Shared --- */
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:4px 10px;border-radius:var(--rf)}
+.pill-warn{background:#FFF3E0;color:#E67E22}
+.pill-ok{background:#E8F5E9;color:#2E7D32}
+.pill-promo{background:var(--ok);color:#fff;font-size:10px}
+.handle{width:40px;height:4px;background:var(--lt);border-radius:2px;margin:0 auto 14px}
+.section-t{font-size:12px;font-weight:700;color:var(--dk2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.card{background:var(--ltr);border-radius:var(--r);padding:14px;display:flex;align-items:center;gap:14px}
+.avatar{width:50px;height:50px;border-radius:16px;background:linear-gradient(135deg,var(--pri-lt),var(--pri));display:flex;align-items:center;justify-content:center;font-size:24px;color:#fff;flex-shrink:0}
+
+/* --- SPLASH --- */
+#splash{background:linear-gradient(135deg,var(--pri) 0%,#8B5CF6 50%,var(--acc) 100%);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.sp-logo{width:88px;height:88px;background:#fff;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:800;color:var(--pri);animation:pulse 2s ease infinite;margin-bottom:16px}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.sp-t{color:#fff;font-size:32px;font-weight:800}.sp-s{color:rgba(255,255,255,.8);font-size:15px;margin-top:6px}
+.sp-load{margin-top:50px;width:36px;height:36px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* --- ONBOARDING --- */
+#onboarding{display:flex;flex-direction:column;background:#fff}
+.ob-slides{flex:1;position:relative;overflow:hidden}
+.ob-slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 32px;transition:transform .4s ease,opacity .4s ease;opacity:0;transform:translateX(100%)}
+.ob-slide.active{opacity:1;transform:translateX(0)}.ob-slide.prev{transform:translateX(-100%);opacity:0}
+.ob-ill{width:180px;height:180px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:72px;margin-bottom:32px}
+.ob-slide:nth-child(1) .ob-ill{background:linear-gradient(135deg,#E8DAFF,#F0E6FF)}
+.ob-slide:nth-child(2) .ob-ill{background:linear-gradient(135deg,#D0F0F0,#E0FAFA)}
+.ob-slide:nth-child(3) .ob-ill{background:linear-gradient(135deg,#FFE8D6,#FFF0E0)}
+.ob-t{font-size:24px;font-weight:700;color:var(--dk);text-align:center;margin-bottom:10px}
+.ob-d{font-size:14px;color:var(--dk2);text-align:center;line-height:1.6}
+.ob-foot{padding:16px 24px 36px;display:flex;flex-direction:column;gap:12px}
+.dots{display:flex;justify-content:center;gap:8px;margin-bottom:6px}
+.dot{width:8px;height:8px;border-radius:4px;background:var(--lt);transition:all .3s}.dot.on{width:24px;background:var(--pri)}
+
+/* --- HOME --- */
+#home{background:var(--ltr);display:flex;flex-direction:column}
+.map{flex:1;min-height:200px;background:linear-gradient(180deg,#E8F4F8 0%,#D5E8D4 40%,#C5DBC4 100%);position:relative;overflow:hidden}
+.map-rd{position:absolute;background:rgba(255,255,255,.55)}
+.map-bld{position:absolute;background:rgba(255,255,255,.45);border-radius:4px}
+.usr-mk{position:absolute;top:45%;left:48%}
+.usr-dot{width:18px;height:18px;background:var(--pri);border-radius:50%;border:3px solid #fff;box-shadow:0 2px 10px rgba(108,92,231,.4);position:relative;z-index:2}
+.usr-ring{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:rgba(108,92,231,.15);animation:rp 2s ease infinite;z-index:1}
+@keyframes rp{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.6}50%{transform:translate(-50%,-50%) scale(1.3);opacity:.2}}
+.car-i{position:absolute;font-size:22px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.2))}
+.c1{top:25%;left:30%;animation:cm1 8s linear infinite}.c2{top:52%;left:60%;animation:cm2 10s linear infinite}.c3{top:70%;left:20%;animation:cm3 12s linear infinite}
+@keyframes cm1{0%{transform:translate(0,0) scaleX(-1)}25%{transform:translate(80px,-20px) scaleX(-1)}50%{transform:translate(120px,30px) scaleX(1)}75%{transform:translate(40px,50px) scaleX(1)}100%{transform:translate(0,0) scaleX(-1)}}
+@keyframes cm2{0%{transform:translate(0,0)}33%{transform:translate(-60px,-40px) scaleX(-1)}66%{transform:translate(-100px,20px) scaleX(-1)}100%{transform:translate(0,0)}}
+@keyframes cm3{0%{transform:translate(0,0)}50%{transform:translate(100px,-30px) scaleX(-1)}100%{transform:translate(0,0)}}
+.map-top{position:absolute;top:8px;left:0;right:0;padding:8px 16px;display:flex;justify-content:space-between;z-index:10}
+.notif-b{position:relative}.notif-dot{position:absolute;top:8px;right:8px;width:7px;height:7px;background:var(--err);border-radius:50%;border:2px solid #fff}
+.home-p{background:#fff;border-radius:24px 24px 0 0;padding:18px 18px 32px;box-shadow:0 -4px 30px rgba(0,0,0,.08);position:relative;z-index:10;flex-shrink:0}
+.greet{font-size:20px;font-weight:700;color:var(--dk)}.greet-s{font-size:13px;color:var(--dk2);margin:2px 0 12px}
+.search{display:flex;align-items:center;background:var(--ltr);border-radius:var(--r);padding:14px;gap:10px;cursor:pointer;margin-bottom:14px}
+.search:active{background:var(--lt)}
+.search-d{width:12px;height:12px;border-radius:50%;border:3px solid var(--pri);flex-shrink:0}
+.search span{color:var(--dk2);font-size:14px}
+.qas{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;margin-bottom:14px}.qas::-webkit-scrollbar{display:none}
+.qa{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:64px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.qa-ic{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;transition:transform .15s}
+.qa:active .qa-ic{transform:scale(.9)}
+.qa span{font-size:10px;color:var(--dk2);font-weight:500}
+.promo{display:flex;align-items:center;gap:10px;padding:12px;background:linear-gradient(135deg,#667eea,#764ba2);border-radius:var(--r);margin-bottom:14px;cursor:pointer;color:#fff}
+.promo-t{flex:1}.promo-t div:first-child{font-size:13px;font-weight:700}.promo-t div:last-child{font-size:11px;opacity:.8}
+.sv-place{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--ltr);cursor:pointer}
+.sv-place:last-child{border:none}
+.sv-ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.sv-info{flex:1;min-width:0}.sv-n{font-size:13px;font-weight:600;color:var(--dk)}.sv-a{font-size:11px;color:var(--dk2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* --- WHERE TO --- */
+#whereto{display:flex;flex-direction:column;background:#fff}
+.wt-head{padding:10px 16px;display:flex;align-items:center;gap:12px}
+.wt-inputs{flex:1;display:flex;flex-direction:column;gap:6px}
+.inp{height:42px;background:var(--ltr);border-radius:var(--rs);border:none;padding:0 12px;font-size:14px;color:var(--dk);outline:none;width:100%;transition:box-shadow .2s}
+.inp:focus{background:#fff;box-shadow:0 0 0 2px var(--pri-lt)}
+.inp::placeholder{color:#B2BEC3}
+.wt-body{flex:1;overflow-y:auto;padding:12px 16px}
+.sug{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--ltr);cursor:pointer}
+.sug:active{opacity:.6}
+.sug-ic{width:38px;height:38px;border-radius:12px;background:var(--ltr);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.sug-t{flex:1}.sug-n{font-size:14px;font-weight:600;color:var(--dk)}.sug-a{font-size:12px;color:var(--dk2)}
+
+/* --- RIDE SELECT --- */
+#rideselect{display:flex;flex-direction:column;background:#fff}
+.rs-map{height:35%;min-height:160px;background:linear-gradient(180deg,#E8F4F8,#D5E8D4);position:relative;overflow:hidden;flex-shrink:0}
+.route-l{position:absolute;top:35%;left:15%;width:70%;height:40%;border:3px solid var(--pri);border-radius:40%;border-right:none;border-bottom:none;opacity:.5}
+.pin{position:absolute;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.2);color:#fff;z-index:5}
+.pin-s{top:30%;left:12%;background:var(--pri)}.pin-e{top:58%;right:10%;background:var(--acc)}
+.rs-panel{flex:1;display:flex;flex-direction:column;border-radius:24px 24px 0 0;margin-top:-18px;background:#fff;z-index:10;box-shadow:0 -4px 20px rgba(0,0,0,.06);overflow-y:auto}
+.rs-head{padding:16px 16px 0}.rs-head .handle{margin-bottom:10px}
+.info-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.info-i{display:flex;align-items:center;gap:5px}
+.info-i .l{font-size:12px;color:var(--dk2)}.info-i .v{font-size:13px;font-weight:700;color:var(--dk)}
+.ro-list{padding:0 16px}
+.ro{display:flex;align-items:center;padding:12px;gap:12px;border-radius:var(--r);cursor:pointer;transition:all .2s;margin-bottom:4px;border:2px solid transparent}
+.ro:active{transform:scale(.98)}.ro.sel{background:#F3F0FF;border-color:var(--pri)}
+.ro-ic{font-size:28px;width:44px;text-align:center;flex-shrink:0}
+.ro-info{flex:1}.ro-nm{font-size:14px;font-weight:700;color:var(--dk);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.ro-desc{font-size:11px;color:var(--dk2);margin-top:1px}
+.ro-r{text-align:right;flex-shrink:0}.ro-pr{font-size:15px;font-weight:700;color:var(--dk)}.ro-eta{font-size:10px;color:var(--dk2)}
+.rs-foot{padding:12px 16px 32px;flex-shrink:0}
+.pay-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding:10px 12px;background:var(--ltr);border-radius:var(--rs);cursor:pointer;font-size:13px}
+.pay-l{display:flex;align-items:center;gap:6px;color:var(--dk);font-weight:500}
+.split{font-size:11px;color:var(--pri);font-weight:600;cursor:pointer}
+
+/* --- MATCHING --- */
+#matching{background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.m-anim{width:180px;height:180px;position:relative;margin-bottom:28px}
+.m-ring{position:absolute;inset:0;border-radius:50%;border:3px solid var(--pri-lt);opacity:.3}
+.m-ring:nth-child(1){animation:ms 3s linear infinite}.m-ring:nth-child(2){animation:ms 4s linear infinite -1s}.m-ring:nth-child(3){animation:ms 5s linear infinite -2s;border-color:var(--acc)}
+@keyframes ms{0%{transform:rotate(0) scale(1);opacity:.3}50%{transform:rotate(180deg) scale(1.1);opacity:.5}100%{transform:rotate(360deg) scale(1);opacity:.3}}
+.m-car{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:44px;animation:mb 1.5s ease infinite}
+@keyframes mb{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-55%) scale(1.05)}}
+.m-t{font-size:20px;font-weight:700;color:var(--dk);margin-bottom:6px}
+.m-s{font-size:14px;color:var(--dk2);margin-bottom:24px}
+.m-dots{display:flex;gap:8px}
+.m-dot{width:8px;height:8px;border-radius:50%;background:var(--pri-lt);animation:dp 1.4s ease infinite}
+.m-dot:nth-child(2){animation-delay:.2s}.m-dot:nth-child(3){animation-delay:.4s}
+@keyframes dp{0%,100%{background:var(--pri-lt);transform:scale(1)}50%{background:var(--pri);transform:scale(1.3)}}
+
+/* --- TRACKING --- */
+#tracking{display:flex;flex-direction:column;background:#fff}
+.tk-map{height:42%;min-height:180px;background:linear-gradient(180deg,#E8F4F8,#D5E8D4);position:relative;overflow:hidden;flex-shrink:0}
+.drv-car{position:absolute;font-size:28px;z-index:10;filter:drop-shadow(0 2px 6px rgba(0,0,0,.3));animation:da 4s ease-in-out infinite alternate}
+@keyframes da{0%{top:25%;left:20%;transform:scaleX(-1)}100%{top:38%;left:40%;transform:scaleX(-1)}}
+.tk-panel{flex:1;border-radius:24px 24px 0 0;margin-top:-18px;background:#fff;z-index:10;box-shadow:0 -4px 20px rgba(0,0,0,.06);padding:16px;overflow-y:auto;display:flex;flex-direction:column}
+.eta-bar{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;background:linear-gradient(135deg,#F3F0FF,#EDE7FF);border-radius:var(--r);margin-bottom:14px}
+.eta-t{font-size:13px;color:var(--pri);font-weight:600}.eta-v{font-size:20px;font-weight:800;color:var(--pri)}
+.drv-acts{display:flex;gap:8px}
+.drv-abtn{width:40px;height:40px;border-radius:12px;border:none;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;transition:transform .15s}
+.drv-abtn:active{transform:scale(.9)}
+.drv-abtn.call{background:#E8F5E9}.drv-abtn.chat{background:#E3F2FD}
+.prog{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.prog-s{display:flex;align-items:center;gap:10px}
+.prog-d{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.prog-d.done{background:var(--ok)}.prog-d.act{background:var(--pri);animation:dp 1.5s ease infinite}.prog-d.pen{background:var(--lt)}
+.prog-ln{width:2px;height:12px;margin-left:4px}.prog-ln.done{background:var(--ok)}.prog-ln.pen{background:var(--lt)}
+.prog-t{font-size:12px;color:var(--dk2)}.prog-t.act{color:var(--dk);font-weight:600}
+.safe-acts{display:flex;gap:8px;margin-top:auto}
+.safe-b{flex:1;height:42px;border-radius:var(--rs);border:none;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;transition:transform .15s}
+.safe-b:active{transform:scale(.97)}
+.safe-b.share{background:#E3F2FD;color:#1976D2}.safe-b.sos{background:#FFEBEE;color:#D32F2F}.safe-b.go{background:#F3E5F5;color:#7B1FA2}
+
+/* --- IN RIDE --- */
+#inride{display:flex;flex-direction:column;background:#fff}
+.ir-map{height:40%;min-height:160px;background:linear-gradient(180deg,#E8F4F8,#D5E8D4);position:relative;overflow:hidden;flex-shrink:0}
+.mv-car{position:absolute;font-size:26px;z-index:10;filter:drop-shadow(0 2px 6px rgba(0,0,0,.3));animation:mc 6s ease-in-out infinite alternate}
+@keyframes mc{0%{top:50%;left:25%;transform:scaleX(-1)}50%{top:35%;left:50%;transform:scaleX(-1)}100%{top:55%;left:70%;transform:scaleX(-1)}}
+.ir-panel{flex:1;border-radius:24px 24px 0 0;margin-top:-18px;background:#fff;z-index:10;box-shadow:0 -4px 20px rgba(0,0,0,.06);padding:16px;display:flex;flex-direction:column;overflow-y:auto}
+.tp-bar{height:5px;background:var(--ltr);border-radius:3px;margin-bottom:14px;overflow:hidden}
+.tp-fill{height:100%;background:linear-gradient(90deg,var(--pri),var(--acc));border-radius:3px;animation:pg 6s ease-in-out infinite alternate}
+@keyframes pg{0%{width:40%}100%{width:80%}}
+.tp-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+.tp-lbl{font-size:11px;color:var(--dk2)}.tp-val{font-size:22px;font-weight:800;color:var(--dk)}.tp-dest{font-size:12px;color:var(--dk2);margin-top:2px}
+.music{display:flex;align-items:center;gap:10px;padding:10px;background:var(--ltr);border-radius:var(--r);margin-bottom:14px;cursor:pointer}
+.music-art{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#667eea,#764ba2);display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff;flex-shrink:0}
+.music-info{flex:1}.music-info div:first-child{font-size:12px;font-weight:600;color:var(--dk)}.music-info div:last-child{font-size:10px;color:var(--dk2)}
+.music-ctrl{display:flex;gap:6px;font-size:14px;color:var(--dk2)}
+.ir-acts{display:flex;gap:8px;margin-top:auto}
+
+/* --- RATING --- */
+#rating{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px;background:#fff}
+.r-check{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--ok),#00D2AA);display:flex;align-items:center;justify-content:center;font-size:32px;color:#fff;margin-bottom:20px;animation:pop .5s cubic-bezier(.68,-.55,.265,1.55)}
+@keyframes pop{0%{transform:scale(0)}100%{transform:scale(1)}}
+.r-t{font-size:22px;font-weight:700;color:var(--dk);margin-bottom:4px}
+.r-s{font-size:13px;color:var(--dk2);margin-bottom:8px}
+.trip-sum{display:flex;gap:20px;margin-bottom:24px;padding:14px 20px;background:var(--ltr);border-radius:var(--r)}
+.ts-i{text-align:center}.ts-v{font-size:16px;font-weight:700;color:var(--dk)}.ts-l{font-size:10px;color:var(--dk2);margin-top:2px}
+.stars{display:flex;gap:6px;margin-bottom:20px}
+.star{font-size:32px;cursor:pointer;transition:transform .15s;color:var(--lt);-webkit-tap-highlight-color:transparent}
+.star:active{transform:scale(1.2)}.star.on{color:#FFC107}
+.tip-sec{width:100%;margin-bottom:20px}
+.tip-lbl{font-size:13px;font-weight:600;color:var(--dk);text-align:center;margin-bottom:10px}
+.tip-opts{display:flex;gap:8px;justify-content:center}
+.tip-b{width:60px;height:38px;border-radius:var(--rs);border:2px solid var(--lt);background:#fff;font-size:13px;font-weight:600;color:var(--dk);cursor:pointer;transition:all .2s}
+.tip-b:active{transform:scale(.95)}.tip-b.sel{border-color:var(--pri);background:#F3F0FF;color:var(--pri)}
+
+/* --- SCHEDULE --- */
+#schedule{display:flex;flex-direction:column;background:#fff}
+.sc-head{padding:10px 16px;display:flex;align-items:center;gap:14px}
+.sc-t{font-size:18px;font-weight:700;color:var(--dk)}
+.sc-body{flex:1;overflow-y:auto;padding:0 16px}
+.sc-ill{width:140px;height:140px;margin:8px auto 20px;background:linear-gradient(135deg,#F3F0FF,#EDE7FF);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:56px}
+.sc-pick{margin-bottom:16px}
+.sc-pick label{font-size:12px;font-weight:700;color:var(--dk2);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px}
+.d-opts{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.d-opts::-webkit-scrollbar{display:none}
+.d-opt{min-width:62px;padding:10px 6px;border-radius:var(--rs);border:2px solid var(--lt);background:#fff;text-align:center;cursor:pointer;transition:all .2s}
+.d-opt:active{transform:scale(.95)}.d-opt.sel{border-color:var(--pri);background:#F3F0FF}
+.d-day{font-size:10px;color:var(--dk2);font-weight:500}.d-num{font-size:16px;font-weight:700;color:var(--dk);margin:2px 0}.d-mo{font-size:9px;color:var(--dk2)}
+.t-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.t-opt{padding:10px;border-radius:var(--rs);border:2px solid var(--lt);background:#fff;text-align:center;cursor:pointer;font-size:13px;font-weight:600;color:var(--dk);transition:all .2s}
+.t-opt:active{transform:scale(.95)}.t-opt.sel{border-color:var(--pri);background:#F3F0FF;color:var(--pri)}
+.sc-foot{padding:12px 16px 32px}
+
+/* --- ACTIVITY --- */
+#activity{display:flex;flex-direction:column;background:#fff}
+.ac-head{padding:10px 16px;display:flex;align-items:center;gap:14px}
+.ac-t{font-size:18px;font-weight:700;color:var(--dk)}
+.ac-tabs{display:flex;padding:0 16px;margin-bottom:12px}
+.ac-tab{flex:1;padding:8px;text-align:center;font-size:13px;font-weight:600;color:var(--dk2);border-bottom:2px solid var(--lt);cursor:pointer;transition:all .2s}
+.ac-tab.on{color:var(--pri);border-color:var(--pri)}
+.ac-list{flex:1;overflow-y:auto;padding:0 16px}
+.ac-item{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--ltr);cursor:pointer}
+.ac-item:active{opacity:.6}
+.ac-ic{width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.ac-info{flex:1}.ac-dest{font-size:13px;font-weight:600;color:var(--dk)}.ac-date{font-size:11px;color:var(--dk2)}
+.ac-pr{font-size:14px;font-weight:700;color:var(--dk);flex-shrink:0}
+
+/* --- SIDE MENU --- */
+.menu-ov{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:99;opacity:0;pointer-events:none;transition:opacity .3s}
+.menu-ov.open{opacity:1;pointer-events:all}
+.side-m{position:fixed;top:0;left:0;width:80%;max-width:300px;height:100%;background:#fff;z-index:100;transform:translateX(-100%);transition:transform .3s;padding:60px 20px 32px;display:flex;flex-direction:column}
+.side-m.open{transform:translateX(0)}
+.m-prof{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.m-av{width:50px;height:50px;border-radius:16px;background:linear-gradient(135deg,var(--pri),var(--pri-dk));display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff}
+.m-nm{font-size:16px;font-weight:700;color:var(--dk)}.m-rt{font-size:12px;color:var(--dk2)}
+.m-items{flex:1;overflow-y:auto}
+.m-item{display:flex;align-items:center;gap:12px;padding:12px 0;cursor:pointer}
+.m-item:active{opacity:.6}
+.m-ic{width:38px;height:38px;border-radius:12px;background:var(--ltr);display:flex;align-items:center;justify-content:center;font-size:16px}
+.m-tx{font-size:14px;font-weight:500;color:var(--dk)}
+.m-foot{padding-top:14px;border-top:1px solid var(--ltr)}
+.drv-toggle{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:linear-gradient(135deg,#F3F0FF,#EDE7FF);border-radius:var(--r);cursor:pointer}
+.drv-toggle-l{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--pri)}
+.tog{width:44px;height:26px;background:var(--lt);border-radius:13px;position:relative;transition:all .3s}
+.tog.on{background:var(--pri)}
+.tog-k{position:absolute;top:2px;left:2px;width:22px;height:22px;background:#fff;border-radius:50%;transition:all .3s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.tog.on .tog-k{left:20px}
+
+/* --- DRIVER HOME --- */
+#driver-home{background:#1a1a2e;display:flex;flex-direction:column}
+.d-map{flex:1;min-height:200px;background:linear-gradient(180deg,#2a2a4a,#1a3a3a);position:relative;overflow:hidden}
+.d-map .map-rd{background:rgba(255,255,255,.08)}
+.d-head{position:absolute;top:8px;left:0;right:0;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;z-index:10}
+.d-on-btn{padding:7px 16px;border-radius:var(--rf);border:none;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s}
+.d-on-btn.on{background:var(--ok);color:#fff}.d-on-btn.off{background:var(--dk2);color:#fff}
+.d-earn{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.15);padding:7px 12px;border-radius:var(--rf);color:#fff;font-size:13px;font-weight:600}
+.d-panel{background:#1a1a2e;border-radius:24px 24px 0 0;padding:16px 16px 32px;z-index:10;flex-shrink:0}
+.d-stats{display:flex;gap:10px;margin-bottom:16px}
+.d-stat{flex:1;padding:12px;background:rgba(255,255,255,.08);border-radius:var(--r);text-align:center}
+.d-st-v{font-size:18px;font-weight:800;color:#fff}.d-st-l{font-size:10px;color:rgba(255,255,255,.5);margin-top:3px}
+.d-bots{display:flex;gap:10px}
+.d-bot{flex:1;padding:12px;background:rgba(255,255,255,.08);border-radius:var(--r);display:flex;align-items:center;gap:8px;cursor:pointer;border:none;transition:all .2s}
+.d-bot:active{background:rgba(255,255,255,.15)}
+.d-bot-ic{font-size:18px}.d-bot-tx{font-size:12px;color:#fff;font-weight:500}
+
+/* --- DRIVER REQUEST --- */
+#driver-request{background:#1a1a2e;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 20px}
+.req-ring{width:180px;height:180px;border-radius:50%;border:4px solid var(--ok);display:flex;align-items:center;justify-content:center;position:relative;margin-bottom:20px}
+.req-timer{position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(var(--ok) 360deg,transparent 360deg);animation:tc 15s linear forwards;mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 4px));z-index:0}
+@keyframes tc{0%{background:conic-gradient(var(--ok) 360deg,transparent 360deg)}100%{background:conic-gradient(var(--ok) 0deg,transparent 0deg)}}
+.req-in{text-align:center;z-index:1}
+.req-pr{font-size:32px;font-weight:800;color:#fff}.req-dist{font-size:13px;color:rgba(255,255,255,.6);margin-top:4px}
+.req-det{width:100%;margin-bottom:20px}
+.req-loc{display:flex;align-items:center;gap:10px;padding:10px 0}
+.req-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.req-dot.pu{background:var(--pri)}.req-dot.do{background:var(--acc);border-radius:3px}
+.req-loc-t{font-size:13px;color:#fff;font-weight:500}.req-loc-s{font-size:11px;color:rgba(255,255,255,.5)}
+.req-acts{display:flex;gap:12px;width:100%}
+.req-dec{flex:1;height:52px;border-radius:var(--r);border:2px solid rgba(255,255,255,.2);background:transparent;color:#fff;font-size:15px;font-weight:600;cursor:pointer;transition:transform .15s}
+.req-acc{flex:2;height:52px;border-radius:var(--r);border:none;background:var(--ok);color:#fff;font-size:15px;font-weight:600;cursor:pointer;transition:transform .15s}
+.req-dec:active,.req-acc:active{transform:scale(.97)}
+
+/* --- TOAST --- */
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--dk);color:#fff;padding:10px 18px;border-radius:var(--rf);font-size:12px;font-weight:500;opacity:0;transition:all .3s;z-index:200;white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div class="screen active" id="splash">
+  <div class="sp-logo">RX</div>
+  <div class="sp-t">RideX</div>
+  <div class="sp-s">Move smarter</div>
+  <div class="sp-load"></div>
+</div>
+
+<!-- ONBOARDING -->
+<div class="screen" id="onboarding">
+  <div class="sbar light"><span>9:41</span><span>&#128267;</span></div>
+  <div class="ob-slides">
+    <div class="ob-slide active" data-s="0">
+      <div class="ob-ill">&#128663;</div>
+      <div class="ob-t">Rides in Minutes</div>
+      <div class="ob-d">Get picked up by top-rated drivers near you. Choose economy, comfort, or premium.</div>
+    </div>
+    <div class="ob-slide" data-s="1">
+      <div class="ob-ill">&#128737;</div>
+      <div class="ob-t">Safety First</div>
+      <div class="ob-d">Real-time trip sharing, SOS alerts, driver verification, and 24/7 support.</div>
+    </div>
+    <div class="ob-slide" data-s="2">
+      <div class="ob-ill">&#127775;</div>
+      <div class="ob-t">Earn &amp; Save</div>
+      <div class="ob-d">Split fares, earn loyalty points, unlock rewards, and schedule rides ahead.</div>
+    </div>
+  </div>
+  <div class="ob-foot">
+    <div class="dots"><div class="dot on" data-d="0"></div><div class="dot" data-d="1"></div><div class="dot" data-d="2"></div></div>
+    <button class="btn btn-p" id="obNext">Get Started</button>
+    <button class="btn btn-o" id="obSkip">Skip</button>
+  </div>
+</div>
+
+<!-- HOME -->
+<div class="screen" id="home">
+  <div class="map">
+    <div class="map-rd" style="top:30%;left:0;right:0;height:14px"></div>
+    <div class="map-rd" style="top:55%;left:10%;right:5%;height:8px;transform:rotate(-2deg)"></div>
+    <div class="map-rd" style="left:40%;top:5%;bottom:10%;width:14px"></div>
+    <div class="map-rd" style="left:70%;top:0;bottom:0;width:10px"></div>
+    <div class="map-bld" style="width:36px;height:28px;top:14%;left:10%"></div>
+    <div class="map-bld" style="width:44px;height:36px;top:17%;left:52%"></div>
+    <div class="map-bld" style="width:30px;height:44px;top:38%;left:78%"></div>
+    <div class="map-bld" style="width:52px;height:30px;top:62%;left:14%"></div>
+    <div class="map-bld" style="width:40px;height:40px;top:70%;left:56%"></div>
+    <div class="usr-mk"><div class="usr-ring"></div><div class="usr-dot"></div></div>
+    <div class="car-i c1">&#128663;</div>
+    <div class="car-i c2">&#128663;</div>
+    <div class="car-i c3">&#128663;</div>
+    <div class="map-top">
+      <button class="icon-btn back-w" id="menuBtn">&#9776;</button>
+      <button class="icon-btn back-w notif-b">&#128276;<div class="notif-dot"></div></button>
+    </div>
+  </div>
+  <div class="home-p">
+    <div class="handle"></div>
+    <div class="greet">Good morning, Alex &#128075;</div>
+    <div class="greet-s">Where are you heading?</div>
+    <div class="search" id="searchBar"><div class="search-d"></div><span>Enter destination</span></div>
+    <div class="qas">
+      <div class="qa" data-a="ride"><div class="qa-ic" style="background:#F3F0FF">&#128663;</div><span>Ride</span></div>
+      <div class="qa" data-a="schedule"><div class="qa-ic" style="background:#E0FAFA">&#128197;</div><span>Schedule</span></div>
+      <div class="qa" data-a="package"><div class="qa-ic" style="background:#FFF3E0">&#128230;</div><span>Package</span></div>
+      <div class="qa" data-a="rental"><div class="qa-ic" style="background:#E8F5E9">&#128664;</div><span>Rental</span></div>
+      <div class="qa" data-a="reserve"><div class="qa-ic" style="background:#FCE4EC">&#127942;</div><span>Reserve</span></div>
+    </div>
+    <div class="promo" id="promoBanner">
+      <span style="font-size:22px">&#127381;</span>
+      <div class="promo-t"><div>50% off your next 3 rides!</div><div>Code: RIDEX50 &bull; Expires in 2 days</div></div>
+      <span>&#8250;</span>
+    </div>
+    <div class="sv-place" data-d="work"><div class="sv-ic" style="background:#E3F2FD">&#128188;</div><div class="sv-info"><div class="sv-n">Work</div><div class="sv-a">350 5th Ave, New York, NY 10118</div></div></div>
+    <div class="sv-place" data-d="home"><div class="sv-ic" style="background:#E8F5E9">&#127968;</div><div class="sv-info"><div class="sv-n">Home</div><div class="sv-a">42 Maple Street, Brooklyn, NY 11201</div></div></div>
+  </div>
+</div>
+
+<!-- WHERE TO -->
+<div class="screen" id="whereto">
+  <div class="sbar light"><span>9:41</span><span>&#128267;</span></div>
+  <div class="wt-head">
+    <button class="icon-btn back" data-back="home">&#8592;</button>
+    <div class="wt-inputs">
+      <input class="inp" type="text" value="Central Park West" id="pickupInp">
+      <input class="inp" type="text" placeholder="Where to?" id="destInp">
+    </div>
+  </div>
+  <div class="wt-body">
+    <div class="section-t">Saved Places</div>
+    <div class="sug" data-dest="Empire State Building"><div class="sug-ic">&#128188;</div><div class="sug-t"><div class="sug-n">Work</div><div class="sug-a">350 5th Ave, New York</div></div></div>
+    <div class="sug" data-dest="Brooklyn Home"><div class="sug-ic">&#127968;</div><div class="sug-t"><div class="sug-n">Home</div><div class="sug-a">42 Maple St, Brooklyn</div></div></div>
+    <div class="section-t" style="margin-top:16px">Recent</div>
+    <div class="sug" data-dest="JFK Airport"><div class="sug-ic">&#9992;&#65039;</div><div class="sug-t"><div class="sug-n">JFK Airport</div><div class="sug-a">Queens, NY 11430</div></div></div>
+    <div class="sug" data-dest="Times Square"><div class="sug-ic">&#127903;</div><div class="sug-t"><div class="sug-n">Times Square</div><div class="sug-a">Manhattan, NY 10036</div></div></div>
+    <div class="sug" data-dest="Hudson Yards"><div class="sug-ic">&#127961;</div><div class="sug-t"><div class="sug-n">Hudson Yards</div><div class="sug-a">20 Hudson Yards, New York</div></div></div>
+    <div class="sug" data-dest="Barclays Center"><div class="sug-ic">&#127934;</div><div class="sug-t"><div class="sug-n">Barclays Center</div><div class="sug-a">620 Atlantic Ave, Brooklyn</div></div></div>
+  </div>
+</div>
+
+<!-- RIDE SELECT -->
+<div class="screen" id="rideselect">
+  <div class="rs-map">
+    <div class="map-rd" style="top:30%;left:0;right:0;height:14px"></div>
+    <div class="map-rd" style="left:40%;top:5%;bottom:10%;width:14px"></div>
+    <div class="map-bld" style="width:40px;height:28px;top:14%;left:10%"></div>
+    <div class="map-bld" style="width:46px;height:36px;top:58%;left:62%"></div>
+    <div class="route-l"></div>
+    <div class="pin pin-s">&#9679;</div>
+    <div class="pin pin-e">&#9632;</div>
+    <div style="position:absolute;top:8px;left:16px;z-index:10"><button class="icon-btn back-w" data-back="whereto">&#8592;</button></div>
+  </div>
+  <div class="rs-panel">
+    <div class="rs-head">
+      <div class="handle"></div>
+      <div class="info-row">
+        <div class="info-i"><span>&#128205;</span><div><div class="l">Distance</div><div class="v">4.2 mi</div></div></div>
+        <div class="info-i"><span>&#9200;</span><div><div class="l">Duration</div><div class="v">~14 min</div></div></div>
+        <span class="pill pill-warn">&#9889; 1.2x surge</span>
+      </div>
+    </div>
+    <div class="ro-list">
+      <div class="ro sel" data-ride="economy"><div class="ro-ic">&#128664;</div><div class="ro-info"><div class="ro-nm">Economy <span class="pill pill-promo">20% OFF</span></div><div class="ro-desc">Affordable rides, everyday</div></div><div class="ro-r"><div class="ro-pr">$12.40</div><div class="ro-eta">3 min</div></div></div>
+      <div class="ro" data-ride="comfort"><div class="ro-ic">&#128663;</div><div class="ro-info"><div class="ro-nm">Comfort</div><div class="ro-desc">Extra legroom, top drivers</div></div><div class="ro-r"><div class="ro-pr">$18.60</div><div class="ro-eta">5 min</div></div></div>
+      <div class="ro" data-ride="premium"><div class="ro-ic">&#128661;</div><div class="ro-info"><div class="ro-nm">Premium</div><div class="ro-desc">Luxury vehicles, priority</div></div><div class="ro-r"><div class="ro-pr">$32.00</div><div class="ro-eta">7 min</div></div></div>
+      <div class="ro" data-ride="xl"><div class="ro-ic">&#128656;</div><div class="ro-info"><div class="ro-nm">XL <span class="pill pill-ok">&#127807; Green</span></div><div class="ro-desc">6 seats, group rides</div></div><div class="ro-r"><div class="ro-pr">$24.80</div><div class="ro-eta">8 min</div></div></div>
+    </div>
+    <div class="rs-foot">
+      <div class="pay-row"><div class="pay-l"><span>&#128179;</span><span>Visa ****6411</span></div><div style="display:flex;align-items:center;gap:10px"><span class="split">Split fare</span><span style="color:var(--dk2)">&#8250;</span></div></div>
+      <button class="btn btn-p" id="confirmRide">Confirm Economy &mdash; $12.40</button>
+    </div>
+  </div>
+</div>
+
+<!-- MATCHING -->
+<div class="screen" id="matching">
+  <div class="m-anim"><div class="m-ring"></div><div class="m-ring"></div><div class="m-ring"></div><div class="m-car">&#128663;</div></div>
+  <div class="m-t">Finding your driver</div>
+  <div class="m-s">Connecting with nearby drivers...</div>
+  <div class="m-dots"><div class="m-dot"></div><div class="m-dot"></div><div class="m-dot"></div></div>
+</div>
+
+<!-- TRACKING -->
+<div class="screen" id="tracking">
+  <div class="tk-map">
+    <div class="map-rd" style="top:30%;left:0;right:0;height:14px"></div>
+    <div class="map-rd" style="left:40%;top:5%;bottom:10%;width:14px"></div>
+    <div class="usr-mk" style="top:42%;left:45%"><div class="usr-ring"></div><div class="usr-dot"></div></div>
+    <div class="drv-car">&#128663;</div>
+  </div>
+  <div class="tk-panel">
+    <div class="handle"></div>
+    <div class="eta-bar"><span class="eta-t">Driver arriving in</span><span class="eta-v" id="etaCd">3:00</span></div>
+    <div class="card" style="margin-bottom:12px">
+      <div class="avatar">&#128104;</div>
+      <div style="flex:1">
+        <div style="font-size:15px;font-weight:700;color:var(--dk)">Marcus J.</div>
+        <div style="font-size:12px;color:var(--dk2);display:flex;align-items:center;gap:4px">&#11088; 4.95 &bull; White Tesla 3</div>
+        <div style="font-size:11px;color:var(--dk2);margin-top:2px">ABC 1234 &bull; 1,247 trips</div>
+      </div>
+      <div class="drv-acts"><button class="drv-abtn call">&#128222;</button><button class="drv-abtn chat">&#128172;</button></div>
+    </div>
+    <div class="prog">
+      <div class="prog-s"><div class="prog-d done"></div><span class="prog-t">Ride confirmed</span></div>
+      <div class="prog-ln done" style="margin-left:4px"></div>
+      <div class="prog-s"><div class="prog-d act"></div><span class="prog-t act">Driver on the way</span></div>
+      <div class="prog-ln pen" style="margin-left:4px"></div>
+      <div class="prog-s"><div class="prog-d pen"></div><span class="prog-t">Arriving at pickup</span></div>
+    </div>
+    <div class="safe-acts">
+      <button class="safe-b share">&#128279; Share</button>
+      <button class="safe-b sos">&#128680; SOS</button>
+      <button class="safe-b go" id="startRide">&#9654; Start ride</button>
+    </div>
+  </div>
+</div>
+
+<!-- IN RIDE -->
+<div class="screen" id="inride">
+  <div class="ir-map">
+    <div class="map-rd" style="top:30%;left:0;right:0;height:14px"></div>
+    <div class="map-rd" style="left:40%;top:5%;bottom:10%;width:14px"></div>
+    <div class="mv-car">&#128663;</div>
+    <div class="pin pin-s" style="top:46%;left:20%">&#9679;</div>
+    <div class="pin pin-e" style="top:48%;right:8%">&#9632;</div>
+  </div>
+  <div class="ir-panel">
+    <div class="handle"></div>
+    <div class="tp-bar"><div class="tp-fill"></div></div>
+    <div class="tp-row">
+      <div><div class="tp-lbl">Arriving in</div><div class="tp-val">8 min</div><div class="tp-dest">&#128205; Times Square</div></div>
+      <div style="text-align:right"><div style="font-size:18px;font-weight:800;color:var(--dk)">$12.40</div><div style="font-size:11px;color:var(--dk2)">2.1 mi left</div></div>
+    </div>
+    <div class="music"><div class="music-art">&#127925;</div><div class="music-info"><div>Blinding Lights</div><div>The Weeknd</div></div><div class="music-ctrl"><span>&#9198;</span><span>&#9208;</span><span>&#9197;</span></div></div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="avatar">&#128104;</div>
+      <div style="flex:1"><div style="font-size:14px;font-weight:700;color:var(--dk)">Marcus J.</div><div style="font-size:11px;color:var(--dk2)">&#11088; 4.95 &bull; White Tesla 3</div></div>
+      <div class="drv-acts"><button class="drv-abtn call">&#128222;</button><button class="drv-abtn chat">&#128172;</button></div>
+    </div>
+    <div class="ir-acts">
+      <button class="safe-b share" style="flex:1">&#128279; Share</button>
+      <button class="safe-b sos" style="flex:1">&#128680; SOS</button>
+      <button class="safe-b go" style="flex:1" id="endRide">&#9632; End trip</button>
+    </div>
+  </div>
+</div>
+
+<!-- RATING -->
+<div class="screen" id="rating">
+  <div class="r-check">&#10003;</div>
+  <div class="r-t">Trip Complete!</div>
+  <div class="r-s">You've arrived at Times Square</div>
+  <div class="trip-sum">
+    <div class="ts-i"><div class="ts-v">$12.40</div><div class="ts-l">Total fare</div></div>
+    <div class="ts-i"><div class="ts-v">4.2 mi</div><div class="ts-l">Distance</div></div>
+    <div class="ts-i"><div class="ts-v">14 min</div><div class="ts-l">Duration</div></div>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:20px">
+    <div class="avatar" style="width:58px;height:58px;font-size:26px;margin-bottom:6px">&#128104;</div>
+    <div style="font-size:15px;font-weight:600;color:var(--dk)">Marcus J.</div>
+  </div>
+  <div class="stars" id="starsCt">
+    <span class="star on" data-s="1">&#9733;</span><span class="star on" data-s="2">&#9733;</span><span class="star on" data-s="3">&#9733;</span><span class="star on" data-s="4">&#9733;</span><span class="star on" data-s="5">&#9733;</span>
+  </div>
+  <div class="tip-sec">
+    <div class="tip-lbl">Add a tip for Marcus</div>
+    <div class="tip-opts"><div class="tip-b" data-t="0">None</div><div class="tip-b" data-t="2">$2</div><div class="tip-b sel" data-t="3">$3</div><div class="tip-b" data-t="5">$5</div></div>
+  </div>
+  <button class="btn btn-p" id="submitRat" style="width:100%">Submit &amp; Go Home</button>
+</div>
+
+<!-- SCHEDULE -->
+<div class="screen" id="schedule">
+  <div class="sbar light"><span>9:41</span><span>&#128267;</span></div>
+  <div class="sc-head"><button class="icon-btn back" data-back="home">&#8592;</button><div class="sc-t">Schedule a Ride</div></div>
+  <div class="sc-body">
+    <div class="sc-ill">&#128197;</div>
+    <div class="sc-pick"><label>Select Date</label>
+      <div class="d-opts">
+        <div class="d-opt" data-dt="0"><div class="d-day">Today</div><div class="d-num">14</div><div class="d-mo">May</div></div>
+        <div class="d-opt sel" data-dt="1"><div class="d-day">Thu</div><div class="d-num">15</div><div class="d-mo">May</div></div>
+        <div class="d-opt" data-dt="2"><div class="d-day">Fri</div><div class="d-num">16</div><div class="d-mo">May</div></div>
+        <div class="d-opt" data-dt="3"><div class="d-day">Sat</div><div class="d-num">17</div><div class="d-mo">May</div></div>
+        <div class="d-opt" data-dt="4"><div class="d-day">Sun</div><div class="d-num">18</div><div class="d-mo">May</div></div>
+      </div>
+    </div>
+    <div class="sc-pick"><label>Select Time</label>
+      <div class="t-opts">
+        <div class="t-opt" data-tm="7:00">7:00 AM</div><div class="t-opt" data-tm="7:30">7:30 AM</div><div class="t-opt sel" data-tm="8:00">8:00 AM</div>
+        <div class="t-opt" data-tm="8:30">8:30 AM</div><div class="t-opt" data-tm="9:00">9:00 AM</div><div class="t-opt" data-tm="9:30">9:30 AM</div>
+      </div>
+    </div>
+  </div>
+  <div class="sc-foot"><button class="btn btn-p" id="confirmSch">Schedule for Thu, 8:00 AM</button></div>
+</div>
+
+<!-- ACTIVITY -->
+<div class="screen" id="activity">
+  <div class="sbar light"><span>9:41</span><span>&#128267;</span></div>
+  <div class="ac-head"><button class="icon-btn back" data-back="home">&#8592;</button><div class="ac-t">My Trips</div></div>
+  <div class="ac-tabs"><div class="ac-tab on">Past</div><div class="ac-tab">Scheduled</div><div class="ac-tab">Business</div></div>
+  <div class="ac-list">
+    <div class="ac-item"><div class="ac-ic" style="background:#F3F0FF">&#128663;</div><div class="ac-info"><div class="ac-dest">Times Square</div><div class="ac-date">Today, 9:15 AM &bull; Economy</div></div><div class="ac-pr">$12.40</div></div>
+    <div class="ac-item"><div class="ac-ic" style="background:#E0FAFA">&#128663;</div><div class="ac-info"><div class="ac-dest">JFK Airport</div><div class="ac-date">May 12, 6:30 AM &bull; Comfort</div></div><div class="ac-pr">$54.20</div></div>
+    <div class="ac-item"><div class="ac-ic" style="background:#FFF3E0">&#128663;</div><div class="ac-info"><div class="ac-dest">Hudson Yards</div><div class="ac-date">May 10, 2:15 PM &bull; Economy</div></div><div class="ac-pr">$8.90</div></div>
+    <div class="ac-item"><div class="ac-ic" style="background:#E8F5E9">&#128663;</div><div class="ac-info"><div class="ac-dest">Brooklyn Heights</div><div class="ac-date">May 8, 7:45 PM &bull; Premium</div></div><div class="ac-pr">$28.60</div></div>
+    <div class="ac-item"><div class="ac-ic" style="background:#FCE4EC">&#128663;</div><div class="ac-info"><div class="ac-dest">LaGuardia Airport</div><div class="ac-date">May 5, 5:00 AM &bull; XL</div></div><div class="ac-pr">$38.40</div></div>
+  </div>
+</div>
+
+<!-- DRIVER HOME -->
+<div class="screen" id="driver-home">
+  <div class="d-map">
+    <div class="map-rd" style="top:30%;left:0;right:0;height:12px"></div>
+    <div class="map-rd" style="top:60%;left:0;right:0;height:8px"></div>
+    <div class="map-rd" style="left:25%;top:0;bottom:0;width:10px"></div>
+    <div class="map-rd" style="left:55%;top:0;bottom:0;width:14px"></div>
+    <div class="usr-mk" style="top:45%;left:48%"><div class="usr-ring" style="background:rgba(0,210,211,.15)"></div><div class="usr-dot" style="background:var(--acc)"></div></div>
+    <div class="d-head">
+      <button class="icon-btn" style="background:rgba(255,255,255,.15);color:#fff" id="dMenuBtn">&#9776;</button>
+      <button class="d-on-btn on" id="dToggle">&#9679; Online</button>
+      <div class="d-earn">&#128176; $142.50</div>
+    </div>
+  </div>
+  <div class="d-panel">
+    <div class="handle" style="background:rgba(255,255,255,.2)"></div>
+    <div class="d-stats">
+      <div class="d-stat"><div class="d-st-v">12</div><div class="d-st-l">Trips today</div></div>
+      <div class="d-stat"><div class="d-st-v">4.97</div><div class="d-st-l">Rating</div></div>
+      <div class="d-stat"><div class="d-st-v">6.2h</div><div class="d-st-l">Online time</div></div>
+    </div>
+    <div class="d-bots">
+      <button class="d-bot" id="testReq"><span class="d-bot-ic">&#128205;</span><span class="d-bot-tx">Request</span></button>
+      <button class="d-bot"><span class="d-bot-ic">&#128200;</span><span class="d-bot-tx">Earnings</span></button>
+      <button class="d-bot" id="dToRider"><span class="d-bot-ic">&#128260;</span><span class="d-bot-tx">Rider</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- DRIVER REQUEST -->
+<div class="screen" id="driver-request">
+  <div class="req-ring">
+    <div class="req-timer"></div>
+    <div class="req-in"><div class="req-pr">$18.40</div><div class="req-dist">4.2 mi &bull; 14 min</div></div>
+  </div>
+  <div class="req-det">
+    <div class="req-loc"><div class="req-dot pu"></div><div><div class="req-loc-t">Central Park West</div><div class="req-loc-s">Pickup &bull; 0.3 mi away</div></div></div>
+    <div class="req-loc"><div class="req-dot do"></div><div><div class="req-loc-t">Times Square</div><div class="req-loc-s">Drop-off &bull; 4.2 mi</div></div></div>
+  </div>
+  <div class="req-acts">
+    <button class="req-dec" id="decReq">Decline</button>
+    <button class="req-acc" id="accReq">Accept</button>
+  </div>
+</div>
+
+<!-- SIDE MENU -->
+<div class="menu-ov" id="menuOv"></div>
+<div class="side-m" id="sideMenu">
+  <div class="m-prof"><div class="m-av">&#128100;</div><div><div class="m-nm">Alex Morgan</div><div class="m-rt">&#11088; 4.92 &bull; Gold Member</div></div></div>
+  <div class="m-items">
+    <div class="m-item" data-go="home"><div class="m-ic">&#127968;</div><div class="m-tx">Home</div></div>
+    <div class="m-item" data-go="activity"><div class="m-ic">&#128337;</div><div class="m-tx">My Trips</div></div>
+    <div class="m-item" data-go="schedule"><div class="m-ic">&#128197;</div><div class="m-tx">Scheduled Rides</div></div>
+    <div class="m-item"><div class="m-ic">&#128179;</div><div class="m-tx">Payment</div></div>
+    <div class="m-item"><div class="m-ic">&#127381;</div><div class="m-tx">Promotions</div></div>
+    <div class="m-item"><div class="m-ic">&#128737;</div><div class="m-tx">Safety Center</div></div>
+    <div class="m-item"><div class="m-ic">&#9881;</div><div class="m-tx">Settings</div></div>
+    <div class="m-item"><div class="m-ic">&#128172;</div><div class="m-tx">Support</div></div>
+  </div>
+  <div class="m-foot">
+    <div class="drv-toggle" id="drvToggle">
+      <div class="drv-toggle-l"><span>&#128663;</span><span>Switch to Driver</span></div>
+      <div class="tog" id="togSw"><div class="tog-k"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+var cur='splash';
+var slide=0;
+
+function $(s){return document.querySelector(s)}
+function $$(s){return document.querySelectorAll(s)}
+
+function go(id,dir){
+  if(cur===id)return;
+  var p=$('#'+cur),n=$('#'+id);
+  n.style.transform=dir==='left'?'translateX(-30%)':'translateX(100%)';
+  n.style.opacity='0';
+  n.classList.add('active');n.style.pointerEvents='all';
+  void n.offsetWidth;
+  p.style.transform=dir==='left'?'translateX(100%)':'translateX(-30%)';
+  p.style.opacity='0';
+  n.style.transform='translateX(0)';n.style.opacity='1';
+  setTimeout(function(){p.classList.remove('active');p.style.pointerEvents='none';cur=id},350);
+}
+
+function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2500)}
+
+function toggleMenu(o){$('#sideMenu').classList.toggle('open',o);$('#menuOv').classList.toggle('open',o)}
+
+setTimeout(function(){go('onboarding')},2200);
+
+$('#obNext').onclick=function(){
+  if(slide<2){
+    var sl=$$('.ob-slide'),dt=$$('.dot');
+    sl[slide].classList.remove('active');sl[slide].classList.add('prev');
+    dt[slide].classList.remove('on');
+    slide++;
+    sl[slide].classList.add('active');dt[slide].classList.add('on');
+    if(slide===2)$('#obNext').textContent="Let's Go!";
+  }else go('home');
+};
+$('#obSkip').onclick=function(){go('home')};
+
+$('#searchBar').onclick=function(){go('whereto')};
+$$('.sv-place').forEach(function(e){e.onclick=function(){go('whereto')}});
+$$('.qa').forEach(function(e){e.onclick=function(){var a=e.dataset.a;if(a==='schedule')go('schedule');else if(a==='ride')go('whereto');else toast(a.charAt(0).toUpperCase()+a.slice(1)+' coming soon!')}});
+$('#promoBanner').onclick=function(){toast('Code RIDEX50 applied!')};
+
+$$('.sug').forEach(function(e){e.onclick=function(){$('#destInp').value=e.dataset.dest;setTimeout(function(){go('rideselect')},300)}});
+
+$$('[data-back]').forEach(function(e){e.onclick=function(){go(e.dataset.back,'left')}});
+
+$$('.ro').forEach(function(e){e.onclick=function(){
+  $$('.ro').forEach(function(o){o.classList.remove('sel')});e.classList.add('sel');
+  var p={economy:'$12.40',comfort:'$18.60',premium:'$32.00',xl:'$24.80'};
+  var n={economy:'Economy',comfort:'Comfort',premium:'Premium',xl:'XL'};
+  var r=e.dataset.ride;
+  $('#confirmRide').innerHTML='Confirm '+n[r]+' &mdash; '+p[r];
+}});
+
+$('#confirmRide').onclick=function(){go('matching');setTimeout(function(){go('tracking')},3000)};
+$('#startRide').onclick=function(){go('inride')};
+$('#endRide').onclick=function(){go('rating')};
+
+$$('.star').forEach(function(s){s.onclick=function(){var v=+s.dataset.s;$$('.star').forEach(function(x){x.classList.toggle('on',+x.dataset.s<=v)})}});
+$$('.tip-b').forEach(function(b){b.onclick=function(){$$('.tip-b').forEach(function(x){x.classList.remove('sel')});b.classList.add('sel')}});
+$('#submitRat').onclick=function(){toast('Thanks for rating! +15 loyalty points');setTimeout(function(){go('home','left')},800)};
+
+$$('.d-opt').forEach(function(e){e.onclick=function(){$$('.d-opt').forEach(function(o){o.classList.remove('sel')});e.classList.add('sel')}});
+$$('.t-opt').forEach(function(e){e.onclick=function(){$$('.t-opt').forEach(function(o){o.classList.remove('sel')});e.classList.add('sel')}});
+$('#confirmSch').onclick=function(){toast("Ride scheduled! We'll notify you.");setTimeout(function(){go('home','left')},1000)};
+
+$$('.ac-tab').forEach(function(t){t.onclick=function(){$$('.ac-tab').forEach(function(x){x.classList.remove('on')});t.classList.add('on')}});
+
+$('#menuBtn').onclick=function(){toggleMenu(true)};
+$('#dMenuBtn').onclick=function(){toggleMenu(true)};
+$('#menuOv').onclick=function(){toggleMenu(false)};
+$$('.m-item[data-go]').forEach(function(i){i.onclick=function(){toggleMenu(false);setTimeout(function(){go(i.dataset.go)},300)}});
+
+$('#drvToggle').onclick=function(){var s=$('#togSw');s.classList.toggle('on');toggleMenu(false);setTimeout(function(){s.classList.contains('on')?go('driver-home'):go('home','left')},400)};
+
+$('#dToggle').onclick=function(){var b=$('#dToggle');if(b.classList.contains('on')){b.classList.remove('on');b.classList.add('off');b.innerHTML='&#9679; Offline';toast('You are now offline')}else{b.classList.remove('off');b.classList.add('on');b.innerHTML='&#9679; Online';toast('You are now online!')}};
+$('#testReq').onclick=function(){go('driver-request')};
+$('#accReq').onclick=function(){toast('Ride accepted!');setTimeout(function(){go('driver-home','left')},1000)};
+$('#decReq').onclick=function(){go('driver-home','left')};
+$('#dToRider').onclick=function(){go('home','left');$('#togSw').classList.remove('on')};
+
+$$('.safe-b.share').forEach(function(b){b.onclick=function(){toast('Trip link copied!')}});
+$$('.safe-b.sos').forEach(function(b){b.onclick=function(){toast('Emergency services notified.')}});
+$$('.drv-abtn.call').forEach(function(b){b.onclick=function(){toast('Calling Marcus J...')}});
+$$('.drv-abtn.chat').forEach(function(b){b.onclick=function(){toast('Opening chat...')}});
+
+var eta=180;
+(function tick(){var m=Math.floor(eta/60),s=('0'+eta%60).slice(-2);var el=$('#etaCd');if(el)el.textContent=m+':'+s;if(eta>0){eta--;setTimeout(tick,1000)}})();
+</script>
+</body>
+</html>
